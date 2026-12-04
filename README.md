@@ -84,3 +84,4 @@ O bot também inicia um servidor HTTP na porta `PORT` (8000 por padrão). Acesse
 - **OpenRouter retorna HTTP 429:** a cota do modelo gratuito pode ter acabado. O erro técnico fica no terminal; no chat, o bot responde apenas que a IA está indisponível. Aguarde a renovação da cota ou use outro modelo/provedor.
 
 Baileys é uma integração não oficial com o WhatsApp. O uso pode estar sujeito às regras do WhatsApp e pode oferecer risco de restrições à conta.
+# Bot-whats
