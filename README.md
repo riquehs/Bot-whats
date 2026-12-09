@@ -118,4 +118,4 @@ Baileys é uma integração não oficial com o WhatsApp. O uso pode estar sujeit
 Execute `npm.cmd test` no Windows ou `npm test` no Termux para verificar o envelope da figurinha sonora e a conversão local de vídeo.
 
 A implementação do protocolo sonoro foi adaptada de [`whatsapp-figurinhas-com-som`](https://github.com/coelhobugado/whatsapp-figurinhas-com-som), sob licença MIT. Consulte [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
-# Bot-whats
+# PinoBot
