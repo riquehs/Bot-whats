@@ -4,3 +4,4 @@
 auth_info/
 node_modules/
 /data/memoria.json
+/data/permissoes-chats.json

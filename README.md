@@ -71,7 +71,7 @@ Mantenha esse terminal aberto: além dos logs, ele observa os arquivos do projet
 
 Alterações em `index.js` e `src/` são sincronizadas e reiniciam o bot automaticamente. Mudanças em `Dockerfile`, `package.json` ou `package-lock.json` reconstroem a imagem. Alterações no `.env` exigem recriar o serviço: pare com `docker compose down` e rode novamente `docker compose up --build --watch`.
 
-O Compose mantém a sessão do WhatsApp em um volume Docker, fora da imagem. Para parar o bot, use `Ctrl+C` ou `docker compose down`. **Não use `docker compose down -v`** se quiser preservar a sessão. Para executar sem observação automática em segundo plano, use `docker compose up --build -d`.
+O Compose mantém a sessão do WhatsApp e as permissões de chat em volumes Docker, fora da imagem. Para parar o bot, use `Ctrl+C` ou `docker compose down`. **Não use `docker compose down -v`** se quiser preservar a sessão e as permissões. Para executar sem observação automática em segundo plano, use `docker compose up --build -d`.
 
 O `.env` é lido pelo Compose localmente e não é copiado para a imagem. As chaves de IA, se usadas, são passadas ao container como variáveis de ambiente; não publique nem compartilhe o `.env`.
 
@@ -93,6 +93,8 @@ Mencione `pino` em qualquer parte da mensagem para chamar a IA; pode ser no come
 | --- | --- |
 | `pino menu` ou `pino ajuda` | Exibe a lista de comandos. |
 | `pino id` | Exibe o JID do chat atual. Em chats não permitidos, mostra o JID apenas no terminal, sem responder à conversa. |
+| `pino permitir` | Permite o chat atual; somente o administrador configurado pode usar. |
+| `pino revogar` | Revoga a permissão do chat atual; somente o administrador configurado pode usar. |
 | `!s` ou `!s <link>` | Converte imagem, GIF ou vídeo curto em figurinha sem áudio, preenchendo 512×512 sem cortar; isso estica a imagem e pode alterar suas proporções. Envie `!s` na legenda da mídia ou responda à mídia com `!s`. Também aceita links públicos do TikTok, Instagram, YouTube (incluindo Shorts) e X; dos links, são usados os primeiros 10 segundos. |
 | `!som` ou `!f` | Converte um vídeo com áudio de até 10 segundos em figurinha animada com som, preenchendo 512×512 sem cortar; isso estica a imagem e pode alterar suas proporções. Envie qualquer um dos comandos na legenda ou responda ao vídeo com ele. O suporte depende da versão do WhatsApp que recebe. |
 | `pino transcrever` | Respondendo a uma mensagem de áudio ou a um arquivo de áudio, transcreve a fala. Requer `GEMINI_API_KEY`; o áudio é enviado ao Gemini para processamento e pode ter até 14 MiB. |
@@ -107,6 +109,8 @@ Os comandos de conversa e resumo precisam de `OPENROUTER_API_KEY` ou `GEMINI_API
 - `APENAS_EU = false`: membros dos chats autorizados podem usar o bot.
 - Configure `CHATS_PERMITIDOS` no `.env`, separando os JIDs por vírgula. Exemplo: `CHATS_PERMITIDOS=JID_DO_GRUPO@g.us,JID_DA_CONVERSA@s.whatsapp.net`.
 - Por segurança, uma lista vazia bloqueia todos os chats. Só defina `PERMITIR_TODOS_CHATS=true` se quiser liberar qualquer chat.
+- Configure `ADMIN_JID` no `.env` com o JID individual do administrador (`@s.whatsapp.net` ou `@lid`), nunca com o JID de um grupo. Em uma conversa privada com o bot, `pino id` mostra o JID necessário. O administrador pode então usar `pino permitir` ou `pino revogar` no chat que deseja alterar.
+- As decisões desses comandos são salvas em `/app/data/permissoes-chats.json` e prevalecem sobre `CHATS_PERMITIDOS`. Uma revogação também bloqueia o chat quando `PERMITIR_TODOS_CHATS=true`.
 
 - `PREFIXO = 'pino'`: mensagens sem esse nome são ignoradas, exceto os comandos `!s`, `!som` e `!f`.
 - Respostas que começam com `🤖` são ignoradas para evitar loops.

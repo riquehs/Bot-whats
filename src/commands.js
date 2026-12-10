@@ -1,4 +1,5 @@
 import {
+  ADMIN_JID,
   APENAS_EU,
   CHATS_PERMITIDOS,
   ESTILO_RESENHA,
@@ -7,6 +8,7 @@ import {
   PREFIXO,
   REGEX_CHAMADA
 } from './config.js';
+import { permissoesDeChats } from './chat-permissions.js';
 import { consultarIA, transcreverAudio } from './ai.js';
 import { downloadMediaMessage } from '@whiskeysockets/baileys';
 import { criarFigurinha } from './stickers.js';
@@ -22,7 +24,17 @@ import {
 
 const LIMITE_AUDIO_TRANSCRICAO_BYTES = 14 * 1024 * 1024;
 
-export async function processarComando(socket, msg) {
+function remetenteEhAdministrador(msg) {
+  if (!ADMIN_JID || ADMIN_JID.endsWith('@g.us')) return false;
+
+  const jidsRemetente = msg.key.participant
+    ? [msg.key.participant, msg.key.participantAlt]
+    : [msg.key.remoteJid, msg.key.remoteJidAlt];
+
+  return jidsRemetente.includes(ADMIN_JID);
+}
+
+export async function processarComando(socket, msg, armazenamentoPermissoes = permissoesDeChats) {
   const jid = msg.key.remoteJid;
   const texto = extrairTexto(msg.message);
   const requisicaoFigurinha = /^!s(?:\s|$)/i.test(texto.trim());
@@ -33,7 +45,47 @@ export async function processarComando(socket, msg) {
     texto.startsWith('🤥')
     || (!chamouBot && !requisicaoFigurinha && !requisicaoFigurinhaComSom)
   ) return;
-  const chatPermitido = PERMITIR_TODOS_CHATS || CHATS_PERMITIDOS.includes(jid);
+
+  const corpo = texto
+    .replace(new RegExp(REGEX_CHAMADA.source, 'gi'), ' ')
+    .replace(/([,;:!?])\s*[,;:!?]+/g, '$1')
+    .replace(/^[\s,;:!?—-]+|[\s,;:!?—-]+$/g, '')
+    .trim();
+  const comando = corpo.match(/^(\S+)/)?.[1]?.toLowerCase();
+  const argumentosComando = corpo.match(/^\S+\s+([\s\S]+)$/)?.[1]?.trim() ?? '';
+
+  if (comando === 'permitir' || comando === 'revogar') {
+    if (!ADMIN_JID) {
+      console.warn(`Comando "${comando}" ignorado: configure ADMIN_JID no .env.`);
+      return;
+    }
+    if (!remetenteEhAdministrador(msg)) return;
+    if (argumentosComando || typeof jid !== 'string' || jid.endsWith('@broadcast')) {
+      await responder(
+        socket,
+        msg,
+        `Use ${PREFIXO} ${comando} sem argumentos, dentro do chat que deseja alterar.`
+      );
+      return;
+    }
+
+    const alterado = comando === 'permitir'
+      ? await armazenamentoPermissoes.permitir(jid)
+      : await armazenamentoPermissoes.revogar(jid);
+    const textoResposta = comando === 'permitir'
+      ? alterado ? 'Este chat foi permitido.' : 'Este chat já estava permitido.'
+      : alterado ? 'A permissão deste chat foi revogada.' : 'Este chat já estava revogado.';
+    await responder(socket, msg, textoResposta);
+    return;
+  }
+
+  const decisaoPersistida = await armazenamentoPermissoes.consultar(jid);
+  const chatPermitido = decisaoPersistida !== 'bloqueado'
+    && (
+      decisaoPersistida === 'permitido'
+      || PERMITIR_TODOS_CHATS
+      || CHATS_PERMITIDOS.includes(jid)
+    );
   console.log('Chamada do bot detectada.', {
     grupo: jid?.endsWith('@g.us') ?? false,
     enviadaPelaPropriaConta: msg.key.fromMe === true,
@@ -64,13 +116,6 @@ export async function processarComando(socket, msg) {
     return;
   }
 
-  const corpo = texto
-    .replace(new RegExp(REGEX_CHAMADA.source, 'gi'), ' ')
-    .replace(/([,;:!?])\s*[,;:!?]+/g, '$1')
-    .replace(/^[\s,;:!?—-]+|[\s,;:!?—-]+$/g, '')
-    .trim();
-  const comando = corpo.match(/^(\S+)/)?.[1]?.toLowerCase();
-
   switch (comando) {
     case 'menu':
     case 'ajuda':
@@ -81,6 +126,8 @@ export async function processarComando(socket, msg) {
           'Comandos disponíveis:',
           `${PREFIXO} menu ou ${PREFIXO} ajuda — mostra esta lista`,
           `${PREFIXO} id — mostra o JID deste chat`,
+          `${PREFIXO} permitir — permite este chat (somente administrador)`,
+          `${PREFIXO} revogar — revoga a permissão deste chat (somente administrador)`,
           '!s [link] — transforma imagem/GIF/vídeo curto ou link público do TikTok, Instagram, YouTube e X em figurinha',
           '!som ou !f — transforma vídeo com áudio em figurinha animada com som',
           `${PREFIXO} transcrever — transcreve o áudio citado`,

@@ -10,7 +10,13 @@ export const DIRETORIO_AUTENTICACAO = path.join(
   '..',
   'auth_info'
 );
+export const DIRETORIO_DADOS = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'data'
+);
 export const APENAS_EU = false;
+export const ADMIN_JID = process.env.ADMIN_JID?.trim();
 export const CHATS_PERMITIDOS = (process.env.CHATS_PERMITIDOS ?? '')
   .split(',')
   .map((jid) => jid.trim())
