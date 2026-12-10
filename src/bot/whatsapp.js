@@ -5,15 +5,17 @@ import {
   useMultiFileAuthState
 } from '@whiskeysockets/baileys';
 import qrcode from 'qrcode-terminal';
-import { DIRETORIO_AUTENTICACAO, REGEX_CHAMADA } from './config.js';
+import { DIRETORIO_AUTENTICACAO, REGEX_CHAMADA } from '../config.js';
 import { processarComando } from './commands.js';
 import { extrairTexto, responder } from './messages.js';
-import { logger } from './logger.js';
+import { criarDeduplicadorMensagens } from './message-deduplicator.js';
+import { logger } from '../logger.js';
 
 let temporizadorReconexao;
 let socketAtual;
 let encerrando = false;
 let salvamentoCredenciaisPendente = Promise.resolve();
+const mensagemJaProcessada = criarDeduplicadorMensagens();
 
 export async function encerrarWhatsApp(sinal) {
   if (encerrando) return;
@@ -105,6 +107,10 @@ export async function conectarWhatsApp() {
       : messages;
 
     for (const msg of mensagensParaProcessar) {
+      if (mensagemJaProcessada(msg)) {
+        console.warn('Evento duplicado do WhatsApp ignorado.');
+        continue;
+      }
       try {
         await processarComando(socket, msg);
       } catch (erro) {

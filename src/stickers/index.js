@@ -2,17 +2,17 @@ import {
   downloadMediaMessage
 } from '@whiskeysockets/baileys';
 import { Sticker, StickerTypes } from 'wa-sticker-formatter';
-import { logger } from './logger.js';
+import { logger } from '../logger.js';
 import {
   prepararImagemFigurinha,
   prepararVideoFigurinha
-} from './sticker-resize.js';
+} from './resize.js';
 import { baixarVideoDoLink, extrairLinkVideo } from './video-links.js';
 import {
   obterCitacaoComoMensagem,
   obterMidia,
   responder
-} from './messages.js';
+} from '../bot/messages.js';
 
 export async function criarFigurinha(socket, msg, contexto, texto = '') {
   const linkVideo = extrairLinkVideo(texto);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { obterAudio } from '../src/messages.js';
+import { obterAudio } from '../src/bot/messages.js';
 
 test('reconhece mensagens de voz diretas e dentro de ephemeral', () => {
   const voz = { audioMessage: { mimetype: 'audio/ogg; codecs=opus' } };
@@ -22,7 +22,7 @@ test('pino transcrever orienta responder a uma mensagem de áudio', async () => 
   process.env.PERMITIR_TODOS_CHATS = 'true';
   process.env.APENAS_EU = 'false';
   process.env.GEMINI_API_KEY = 'test-key';
-  const { processarComando } = await import('../src/commands.js');
+  const { processarComando } = await import('../src/bot/commands.js');
   const { PREFIXO } = await import('../src/config.js');
   const enviadas = [];
   const socket = {

@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DIRETORIO_DADOS } from './config.js';
+import { DIRETORIO_DADOS } from '../config.js';
 
 const ARQUIVO_PERMISSOES = path.join(DIRETORIO_DADOS, 'permissoes-chats.json');
 

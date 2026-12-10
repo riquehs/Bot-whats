@@ -11,7 +11,7 @@ import {
   enviarFigurinhaSonora,
   instalarEncoderFigurinhaSonora,
   montarEnvelopeFigurinhaSonora
-} from '../src/sound-sticker.js';
+} from '../src/stickers/sound/index.js';
 
 function lerVarint(bytes, estado) {
   let valor = 0;

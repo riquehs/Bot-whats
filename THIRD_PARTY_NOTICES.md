@@ -1,7 +1,7 @@
 ## whatsapp-figurinhas-com-som
 
 The sound-sticker protobuf envelope and streaming-sidecar implementation in
-`src/sound-sticker.js` are adapted from
+`src/stickers/sound/envelope.js` and `src/stickers/sound/audio.js` are adapted from
 https://github.com/coelhobugado/whatsapp-figurinhas-com-som.
 
 Copyright (c) 2026 Gabriel Fonseca Silva

@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { PORTA } from './src/config.js';
-import { conectarWhatsApp, encerrarWhatsApp } from './src/whatsapp.js';
+import { conectarWhatsApp, encerrarWhatsApp } from './src/bot/whatsapp.js';
 
 const servidor = http.createServer((_req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });

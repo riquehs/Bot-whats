@@ -9,7 +9,7 @@ import { Sticker, StickerTypes } from 'wa-sticker-formatter';
 import {
   prepararImagemFigurinha,
   prepararVideoFigurinha
-} from '../src/sticker-resize.js';
+} from '../src/stickers/resize.js';
 
 function dimensoesWebp(buffer) {
   assert.equal(buffer.toString('ascii', 0, 4), 'RIFF');

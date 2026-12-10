@@ -7,13 +7,18 @@ import {
   PERMITIR_TODOS_CHATS,
   PREFIXO,
   REGEX_CHAMADA
-} from './config.js';
+} from '../config.js';
 import { permissoesDeChats } from './chat-permissions.js';
-import { consultarIA, transcreverAudio } from './ai.js';
+import {
+  armazenamentoGastos,
+  ehMensagemFinanceira,
+  processarMensagemFinanceira
+} from '../expenses/index.js';
+import { consultarIA, transcreverAudio } from '../ai/index.js';
 import { downloadMediaMessage } from '@whiskeysockets/baileys';
-import { criarFigurinha } from './stickers.js';
-import { criarFigurinhaComSom } from './sound-sticker.js';
-import { logger } from './logger.js';
+import { criarFigurinha } from '../stickers/index.js';
+import { criarFigurinhaComSom } from '../stickers/sound/index.js';
+import { logger } from '../logger.js';
 import {
   extrairTexto,
   obterAudio,
@@ -26,6 +31,7 @@ const LIMITE_AUDIO_TRANSCRICAO_BYTES = 14 * 1024 * 1024;
 
 function remetenteEhAdministrador(msg) {
   if (!ADMIN_JID || ADMIN_JID.endsWith('@g.us')) return false;
+  if (msg.key.fromMe === true) return true;
 
   const jidsRemetente = msg.key.participant
     ? [msg.key.participant, msg.key.participantAlt]
@@ -34,7 +40,12 @@ function remetenteEhAdministrador(msg) {
   return jidsRemetente.includes(ADMIN_JID);
 }
 
-export async function processarComando(socket, msg, armazenamentoPermissoes = permissoesDeChats) {
+export async function processarComando(
+  socket,
+  msg,
+  armazenamentoPermissoes = permissoesDeChats,
+  armazenamentoFinanceiro = armazenamentoGastos
+) {
   const jid = msg.key.remoteJid;
   const texto = extrairTexto(msg.message);
   const requisicaoFigurinha = /^!s(?:\s|$)/i.test(texto.trim());
@@ -116,9 +127,45 @@ export async function processarComando(socket, msg, armazenamentoPermissoes = pe
     return;
   }
 
+  const ehChatPrivado = typeof jid === 'string'
+    && !jid.endsWith('@g.us')
+    && !jid.endsWith('@broadcast');
+  const ehAdminNoPrivado = ehChatPrivado && remetenteEhAdministrador(msg);
+  if (ehMensagemFinanceira(corpo) && !ehAdminNoPrivado) {
+    await responder(
+      socket,
+      msg,
+      'Por privacidade, o controle de gastos só funciona na conversa privada autorizada.'
+    );
+    return;
+  }
+  if (ehAdminNoPrivado && ehMensagemFinanceira(corpo)) {
+    const respostaFinanceira = await processarMensagemFinanceira(corpo, armazenamentoFinanceiro);
+    if (respostaFinanceira) {
+      await responder(socket, msg, respostaFinanceira);
+      return;
+    }
+  }
+
   switch (comando) {
     case 'menu':
     case 'ajuda':
+      if (comando === 'ajuda' && /^(?:gastos?|compras?)$/i.test(argumentosComando)) {
+        await responder(
+          socket,
+          msg,
+          [
+            'Para registrar uma compra, mande descrição, valor e forma de pagamento:',
+            `${PREFIXO} comida 15,60 Pix`,
+            `${PREFIXO} gasolina 70,00 Pix`,
+            `${PREFIXO} besteira 70 Pix`,
+            `${PREFIXO} comida 15,60 crédito — o bot pergunta qual cartão se necessário`,
+            `${PREFIXO} gastos — lista os lançamentos e mostra o resumo do mês`,
+            `${PREFIXO} ajuda gastos — mostra estes exemplos novamente`
+          ].join('\n')
+        );
+        break;
+      }
       await responder(
         socket,
         msg,
@@ -128,6 +175,12 @@ export async function processarComando(socket, msg, armazenamentoPermissoes = pe
           `${PREFIXO} id — mostra o JID deste chat`,
           `${PREFIXO} permitir — permite este chat (somente administrador)`,
           `${PREFIXO} revogar — revoga a permissão deste chat (somente administrador)`,
+          `${PREFIXO} [gasto em texto] — registra uma compra; para parcelamento em andamento, diga quantas parcelas já pagou`,
+          `${PREFIXO} meu [cartão] fecha dia [n] — cadastra o fechamento de um cartão`,
+          `${PREFIXO} fatura — mostra a fatura do mês, separando seus gastos dos de terceiros`,
+          `${PREFIXO} gastos — lista os lançamentos detalhados e resume os gastos do mês`,
+          `${PREFIXO} remover <código> [código...] — remove um ou mais lançamentos`,
+          `${PREFIXO} desfazer — remove a última compra registrada`,
           '!s [link] — transforma imagem/GIF/vídeo curto ou link público do TikTok, Instagram, YouTube e X em figurinha',
           '!som ou !f — transforma vídeo com áudio em figurinha animada com som',
           `${PREFIXO} transcrever — transcreve o áudio citado`,

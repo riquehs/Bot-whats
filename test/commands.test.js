@@ -4,7 +4,7 @@ import test from 'node:test';
 test('!f é um atalho para !som', async () => {
   process.env.PERMITIR_TODOS_CHATS = 'true';
   process.env.APENAS_EU = 'false';
-  const { processarComando } = await import('../src/commands.js');
+  const { processarComando } = await import('../src/bot/commands.js');
   const respostas = [];
   const socket = {
     sendMessage: async (jid, conteudo) => respostas.push({ jid, conteudo })

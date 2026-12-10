@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { extrairLinkVideo } from '../src/video-links.js';
+import { extrairLinkVideo } from '../src/stickers/video-links.js';
 
 test('identifica links públicos do TikTok, Instagram, YouTube e Shorts', () => {
   assert.deepEqual(

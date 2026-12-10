@@ -11,14 +11,37 @@ index.js
 src/
   config.js       # configurações e variáveis de ambiente
   logger.js       # logs do Baileys
-  messages.js     # leitura e envio de mensagens
-  ai.js           # integração com Gemini e OpenRouter
-  stickers.js     # criação de figurinhas
-  sound-sticker.js # criação e envio de figurinhas sonoras
-  commands.js     # interpretação e execução dos comandos
-  whatsapp.js     # conexão, eventos e reconexão
+  ai/
+    index.js      # seleção do provedor
+    gemini.js     # geração e transcrição com Gemini
+    openrouter.js # conversas pelo OpenRouter
+    retry.js      # classificação de erros temporários
+  bot/
+    commands.js   # despachante de comandos
+    whatsapp.js   # conexão, eventos e reconexão
+    messages.js   # leitura e envio de mensagens
+    chat-permissions.js
+    message-deduplicator.js
+  stickers/
+    index.js      # criação de figurinhas
+    resize.js     # preparação de imagens e vídeos
+    video-links.js
+    sound/
+      index.js    # ponto de entrada das figurinhas sonoras
+      audio.js    # extração e preparação de áudio
+      envelope.js # codificação da mensagem WhatsApp
+      media.js    # conversão e envio
+  expenses/
+    index.js      # coordenação do controle de gastos
+    storage.js    # persistência dos gastos
+    parser.js     # interpretação de mensagens financeiras
+    reports.js    # faturas e listas detalhadas
+    utils.js      # cálculos e formatação
+    constants.js  # nomes de cartões e meses
 auth_info/        # sessão local do WhatsApp
 ```
+
+Os módulos são agrupados por domínio; `bot/commands.js` continua como o despachante central. Configuração e logger ficam no nível comum, sem pastas artificiais para módulos pequenos.
 
 ## Requisitos
 
@@ -99,8 +122,19 @@ Mencione `pino` em qualquer parte da mensagem para chamar a IA; pode ser no come
 | `!som` ou `!f` | Converte um vídeo com áudio de até 10 segundos em figurinha animada com som, preenchendo 512×512 sem cortar; isso estica a imagem e pode alterar suas proporções. Envie qualquer um dos comandos na legenda ou responda ao vídeo com ele. O suporte depende da versão do WhatsApp que recebe. |
 | `pino transcrever` | Respondendo a uma mensagem de áudio ou a um arquivo de áudio, transcreve a fala. Requer `GEMINI_API_KEY`; o áudio é enviado ao Gemini para processamento e pode ter até 14 MiB. |
 | `pino resumir` | Respondendo a uma mensagem, resume o conteúdo citado em até 4 tópicos curtos. |
+| `pino fatura` | Resume a fatura do mês, separando seus gastos dos gastos de terceiros. |
+| `pino gastos` | Lista os lançamentos do mês com descrição, valor, meio de pagamento, datas e código; também mostra o resumo total. |
+| `pino ajuda gastos` | Envia exemplos curtos para registrar compras. |
+| `pino remover <código> [código...]` | Remove um ou mais lançamentos pelos códigos mostrados em `pino gastos`, incluindo as compras inteiras e suas parcelas futuras. |
+| `pino desfazer` | Remove a última compra registrada. |
 
 Exemplos de conversa com a IA: `pino, o que é fotossíntese?`, `me explica isso, pino` ou `faz uma piada sobre café, pino`. O estilo é informal, urbano e de quebrada, com gírias usadas naturalmente, além de ácido, debochado e de humor sombrio. As respostas normalmente têm até 3 frases curtas e 45 palavras, sem imitar personagens nem partir para ataques pessoais.
+
+## Controle de gastos pessoal
+
+Na conversa privada autorizada, registre compras no formato curto `pino descrição valor pagamento`, por exemplo `pino comida 15,60 Pix`, `pino gasolina 70,00 Pix` ou `pino besteira 70 Pix`. Também é possível usar texto natural, como `pino coloquei gasolina hoje, foi 63,38`. No crédito, informe o cartão se o bot perguntar; cadastre o dia de fechamento com uma mensagem como `pino meu Nubank fecha dia 4`. Para repetir os exemplos, use `pino ajuda gastos`. Uma compra parcelada entra nas faturas seguintes, distribuída em centavos, e compras depois do fechamento entram na fatura seguinte. Para importar uma compra antiga que ainda está sendo paga, informe o total, o número total de parcelas, quantas já pagou e o cartão, por exemplo `pino comprei 1.200 em 12x no Nubank, já paguei 3 parcelas`. Só as parcelas restantes entram nas próximas faturas; `pino fatura` mostra o valor do mês e o saldo/quantidade de parcelas restantes, calculados automaticamente conforme o mês consultado. `pino gastos` lista cada lançamento com descrição, datas, valor, pagamento e código; use `pino remover <código> [código...]` para apagar uma ou mais compras inteiras e suas parcelas futuras, ou `pino desfazer` para retirar o último registro. Compras antigas sem descrição aparecem como `Compra`, pois o item não foi informado no registro original. Se uma compra for de outra pessoa, diga quem é, por exemplo `minha irmã fez uma compra...`; os relatórios mostram esse valor separado do seu. Também é possível indicar outro mês, como em `pino fatura janeiro`.
+
+Os registros são interpretados e calculados localmente, sem enviar valores ao Gemini ou OpenRouter, e persistem em `/app/data/gastos.json` no volume Docker `bot_data`. O recurso só aceita mensagens privadas do administrador configurado em `ADMIN_JID`; o chat privado também precisa estar autorizado na configuração de chats.
 
 Os comandos de conversa e resumo precisam de `OPENROUTER_API_KEY` ou `GEMINI_API_KEY` configurada no `.env`. Se ambas estiverem preenchidas, OpenRouter tem prioridade para esses comandos. A transcrição usa a API Gemini e requer `GEMINI_API_KEY`, mesmo quando a conversa usa OpenRouter. O modelo de transcrição pode ser alterado em `GEMINI_TRANSCRIPTION_MODEL`.
 
