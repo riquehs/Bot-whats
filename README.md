@@ -25,6 +25,7 @@ auth_info/        # sessão local do WhatsApp
 - Node.js 20.9 ou superior.
 - Uma conexão estável com a internet.
 - FFmpeg para converter vídeos. O projeto inclui `ffmpeg-static` nas plataformas suportadas; no Termux, instale FFmpeg pelo sistema.
+- `yt-dlp` para criar figurinhas a partir de links públicos do TikTok, Instagram, YouTube e X. O `npm install` baixa o executável; em Linux, instale também Python 3.11 ou superior. No Windows, o executável já inclui Python.
 - Uma chave OpenRouter ou Google Gemini para conversar com a IA usando o prefixo `pino`.
 
 ## Instalação pelo terminal do VS Code (Windows)
@@ -45,12 +46,34 @@ Para criar uma chave OpenRouter, acesse [openrouter.ai/keys](https://openrouter.
 No Termux, instale Node.js e FFmpeg e use `npm install` e `npm start`:
 
 ```sh
-pkg install nodejs-lts ffmpeg
+pkg install nodejs-lts ffmpeg python
 if [ ! -f .env ]; then cp .env.example .env; fi
 nano .env
 npm install
 npm start
 ```
+
+## Executar com Docker
+
+Instale e inicie o Docker Desktop. Na pasta do projeto, crie o `.env` local a partir do exemplo e preencha as configurações necessárias:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Edite `.env` e execute:
+
+```powershell
+docker compose up --build --watch
+```
+
+Mantenha esse terminal aberto: além dos logs, ele observa os arquivos do projeto. O QR Code aparece no terminal; escaneie-o pelo WhatsApp em **Aparelhos conectados → Conectar aparelho**. O serviço de saúde fica disponível apenas neste computador em `http://localhost:8000`.
+
+Alterações em `index.js` e `src/` são sincronizadas e reiniciam o bot automaticamente. Mudanças em `Dockerfile`, `package.json` ou `package-lock.json` reconstroem a imagem. Alterações no `.env` exigem recriar o serviço: pare com `docker compose down` e rode novamente `docker compose up --build --watch`.
+
+O Compose mantém a sessão do WhatsApp em um volume Docker, fora da imagem. Para parar o bot, use `Ctrl+C` ou `docker compose down`. **Não use `docker compose down -v`** se quiser preservar a sessão. Para executar sem observação automática em segundo plano, use `docker compose up --build -d`.
+
+O `.env` é lido pelo Compose localmente e não é copiado para a imagem. As chaves de IA, se usadas, são passadas ao container como variáveis de ambiente; não publique nem compartilhe o `.env`.
 
 ## Conectar ao WhatsApp
 
@@ -70,21 +93,14 @@ Mencione `pino` em qualquer parte da mensagem para chamar a IA; pode ser no come
 | --- | --- |
 | `pino menu` ou `pino ajuda` | Exibe a lista de comandos. |
 | `pino id` | Exibe o JID do chat atual. Em chats não permitidos, mostra o JID apenas no terminal, sem responder à conversa. |
-| `pino lembrar [informação sobre você]` | Salva sua informação e nome de exibição do WhatsApp neste chat. |
-| `pino memória` | Consulta sua própria memória salva neste chat. |
-| `pino esquecer` | Apaga sua própria memória deste chat. |
-| `pino nomes` | Lista as pessoas que optaram por ser lembradas neste chat. |
-| `!s` | Converte imagem, GIF ou vídeo curto em figurinha sem áudio. Envie `!s` na legenda da mídia ou responda à mídia com `!s`. Vídeos precisam ter até 10 segundos. |
-| `!som` | Converte um vídeo com áudio de até 10 segundos em figurinha animada com som. Envie `!som` na legenda ou responda ao vídeo com `!som`. O suporte depende da versão do WhatsApp que recebe. |
-| `pino resumir texto` | Resume o texto informado em até 4 tópicos. Também pode ser usado respondendo a uma mensagem. |
+| `!s` ou `!s <link>` | Converte imagem, GIF ou vídeo curto em figurinha sem áudio, preenchendo 512×512 sem cortar; isso estica a imagem e pode alterar suas proporções. Envie `!s` na legenda da mídia ou responda à mídia com `!s`. Também aceita links públicos do TikTok, Instagram, YouTube (incluindo Shorts) e X; dos links, são usados os primeiros 10 segundos. |
+| `!som` ou `!f` | Converte um vídeo com áudio de até 10 segundos em figurinha animada com som, preenchendo 512×512 sem cortar; isso estica a imagem e pode alterar suas proporções. Envie qualquer um dos comandos na legenda ou responda ao vídeo com ele. O suporte depende da versão do WhatsApp que recebe. |
+| `pino transcrever` | Respondendo a uma mensagem de áudio ou a um arquivo de áudio, transcreve a fala. Requer `GEMINI_API_KEY`; o áudio é enviado ao Gemini para processamento e pode ter até 14 MiB. |
+| `pino resumir` | Respondendo a uma mensagem, resume o conteúdo citado em até 4 tópicos curtos. |
 
 Exemplos de conversa com a IA: `pino, o que é fotossíntese?`, `me explica isso, pino` ou `faz uma piada sobre café, pino`. O estilo é informal, urbano e de quebrada, com gírias usadas naturalmente, além de ácido, debochado e de humor sombrio. As respostas normalmente têm até 3 frases curtas e 45 palavras, sem imitar personagens nem partir para ataques pessoais.
 
-### Memória por chat
-
-Cada pessoa pode optar por salvar informações sobre si usando `pino lembrar [informação sobre você]`. Isso salva o nome de exibição do WhatsApp e o fato informado, separado por conversa ou grupo. `pino memória` consulta e `pino esquecer` apaga somente a memória de quem enviou o comando; `pino nomes` lista quem optou por ser lembrado naquele chat. O bot não salva o conteúdo das conversas como memória. O arquivo local `data/memoria.json` persiste entre reinícios e é ignorado pelo Git. Nomes de quem optou podem ser enviados ao provedor de IA como contexto; fatos pessoais só são incluídos quando a própria pessoa que os salvou chama o bot.
-
-Os comandos de IA precisam de `OPENROUTER_API_KEY` ou `GEMINI_API_KEY` configurada no `.env`. Se ambas estiverem preenchidas, OpenRouter tem prioridade.
+Os comandos de conversa e resumo precisam de `OPENROUTER_API_KEY` ou `GEMINI_API_KEY` configurada no `.env`. Se ambas estiverem preenchidas, OpenRouter tem prioridade para esses comandos. A transcrição usa a API Gemini e requer `GEMINI_API_KEY`, mesmo quando a conversa usa OpenRouter. O modelo de transcrição pode ser alterado em `GEMINI_TRANSCRIPTION_MODEL`.
 
 ## Restrições de segurança
 
@@ -92,7 +108,7 @@ Os comandos de IA precisam de `OPENROUTER_API_KEY` ou `GEMINI_API_KEY` configura
 - Configure `CHATS_PERMITIDOS` no `.env`, separando os JIDs por vírgula. Exemplo: `CHATS_PERMITIDOS=JID_DO_GRUPO@g.us,JID_DA_CONVERSA@s.whatsapp.net`.
 - Por segurança, uma lista vazia bloqueia todos os chats. Só defina `PERMITIR_TODOS_CHATS=true` se quiser liberar qualquer chat.
 
-- `PREFIXO = 'pino'`: mensagens sem esse nome são ignoradas, exceto os comandos `!s` e `!som`.
+- `PREFIXO = 'pino'`: mensagens sem esse nome são ignoradas, exceto os comandos `!s`, `!som` e `!f`.
 - Respostas que começam com `🤖` são ignoradas para evitar loops.
 
 Como `APENAS_EU` está desativado, qualquer membro de um chat autorizado pode acionar os comandos de IA, que consomem a cota da chave configurada.
@@ -106,7 +122,8 @@ O bot também inicia um servidor HTTP na porta `PORT` (8000 por padrão). Acesse
 - **O QR não aparece ou ocorre erro 405:** verifique se há internet e reinicie o bot. A conexão consulta automaticamente a versão atual do WhatsApp Web; o terminal também exibe o código e o motivo de uma queda.
 - **A sessão foi encerrada:** autentique novamente pelo QR. Não apague `auth_info` a menos que precise refazer o pareamento.
 - **`No session found`, `Bad MAC` ou avisos `USync`:** o Baileys pode não ter as chaves de sessão ou o mapeamento PN/LID necessário para processar aquela mensagem. Falhas repetidas de descriptografia, transações revertidas e consultas USync sem correspondência são agrupadas no console. Não apague `auth_info` só para ocultar o log.
-- **Figurinha de vídeo falha:** instale FFmpeg e tente com um vídeo de até 10 segundos. `!s` cria a versão sem som; `!som` tenta enviar a versão sonora.
+- **Figurinha de vídeo falha:** instale FFmpeg e tente com um vídeo de até 10 segundos. `!s` cria a versão sem som; `!som` ou `!f` tenta enviar a versão sonora.
+- **Link não vira figurinha:** confirme que o vídeo está público e que o `yt-dlp` está atualizado; reinstale as dependências com `npm.cmd install` no Windows ou `npm install` no Linux/Termux.
 - **Figurinha sonora não toca:** confirme que o vídeo tem áudio e dura até 10 segundos. O envio usa um formato de protocolo não documentado; atualize o WhatsApp no aparelho que recebe. A compatibilidade pode variar.
 - **IA não responde:** confirme que a chave do provedor selecionado está preenchida no `.env`, verifique se o modelo OpenRouter escolhido está disponível e reinicie o bot. Se aparecer `finish_reason: length`, o modelo pode ter truncado a resposta; experimente outro em `OPENROUTER_MODEL`.
 - **OpenRouter retorna HTTP 429:** a cota do modelo gratuito pode ter acabado. O erro técnico fica no terminal; no chat, o bot responde apenas que a IA está indisponível. Aguarde a renovação da cota ou use outro modelo/provedor.

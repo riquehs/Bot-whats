@@ -1,0 +1,7 @@
+.git
+.env*
+auth_info/
+node_modules/
+data/
+test/
+npm-debug.log*

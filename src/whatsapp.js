@@ -87,8 +87,9 @@ export async function conectarWhatsApp() {
       const contemChamada = messages.some((mensagem) => {
         const texto = extrairTexto(mensagem.message).trim().toLowerCase();
         return REGEX_CHAMADA.test(texto)
-          || texto === '!s'
-          || texto === '!som';
+          || /^!s(?:\s|$)/i.test(texto)
+          || texto === '!som'
+          || texto === '!f';
       });
       if (contemChamada) {
         console.warn(`Comando ignorado: tipo de evento messages.upsert "${type}".`);

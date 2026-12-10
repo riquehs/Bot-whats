@@ -45,6 +45,20 @@ export function obterMidia(mensagem = {}) {
   return null;
 }
 
+export function obterAudio(mensagem = {}) {
+  const conteudo = desempacotarMensagem(mensagem);
+  if (conteudo.audioMessage) {
+    return { conteudo: mensagem, detalhe: conteudo.audioMessage };
+  }
+
+  const documento = conteudo.documentMessage;
+  if (typeof documento?.mimetype === 'string' && documento.mimetype.startsWith('audio/')) {
+    return { conteudo: mensagem, detalhe: documento };
+  }
+
+  return null;
+}
+
 export function obterCitacaoComoMensagem(msg, contexto) {
   if (!contexto?.quotedMessage || !contexto.stanzaId) return null;
 

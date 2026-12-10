@@ -51,6 +51,20 @@ function lerCampo(bytes, campoProcurado) {
   return null;
 }
 
+function lerDuracoesDosQuadrosWebp(bytes) {
+  const duracoes = [];
+  for (let offset = 12; offset + 8 <= bytes.length;) {
+    const nome = bytes.toString('ascii', offset, offset + 4);
+    const tamanho = bytes.readUInt32LE(offset + 4);
+    const inicio = offset + 8;
+    if (nome === 'ANMF' && tamanho >= 16) {
+      duracoes.push(bytes.readUIntLE(inicio + 12, 3));
+    }
+    offset = inicio + tamanho + (tamanho % 2);
+  }
+  return duracoes;
+}
+
 test('encapsula sticker e áudio no campo sonoro sem alterar mensagens comuns', () => {
   const mensagemComum = { conversation: 'teste' };
   const bytesComunsAntes = proto.Message.encode(mensagemComum).finish();
@@ -106,7 +120,16 @@ test('converte vídeo com áudio em WebP animado e Ogg/Opus', async () => {
     assert.ok(midias);
     assert.equal(midias.sticker.toString('ascii', 0, 4), 'RIFF');
     assert.equal(midias.sticker.toString('ascii', 8, 12), 'WEBP');
+    assert.equal(midias.sticker.toString('ascii', 12, 16), 'VP8X');
+    assert.equal(midias.sticker.readUIntLE(24, 3) + 1, 512);
+    assert.equal(midias.sticker.readUIntLE(27, 3) + 1, 512);
     assert.ok(midias.sticker.includes(Buffer.from('ANMF')));
+    const duracoesDosQuadros = lerDuracoesDosQuadrosWebp(midias.sticker);
+    assert.ok(duracoesDosQuadros.length > 1);
+    assert.ok(duracoesDosQuadros.every((duracao) => duracao > 0));
+    const duracaoAnimacaoMs = duracoesDosQuadros
+      .reduce((total, duracao) => total + duracao, 0);
+    assert.ok(duracaoAnimacaoMs >= 1800 && duracaoAnimacaoMs <= 2100);
     assert.equal(midias.audio.toString('ascii', 0, 4), 'OggS');
 
     let uploads = 0;

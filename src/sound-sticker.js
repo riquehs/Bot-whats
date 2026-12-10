@@ -13,6 +13,7 @@ import {
 } from '@whiskeysockets/baileys';
 import { Sticker, StickerTypes } from 'wa-sticker-formatter';
 import { logger } from './logger.js';
+import { prepararVideoFigurinha } from './sticker-resize.js';
 import {
   obterCitacaoComoMensagem,
   obterMidia,
@@ -264,11 +265,12 @@ export async function converterVideoParaFigurinhaSonora(video, duracaoSegundos) 
   const audio = await extrairAudioOpus(video, duracaoSegundos);
   if (!audio) return null;
 
-  const figurinha = await new Sticker(video, {
+  const videoPreparado = await prepararVideoFigurinha(video, duracaoSegundos);
+  const figurinha = await new Sticker(videoPreparado, {
     pack: 'Pinoquio',
     author: 'Reliquia',
-    type: StickerTypes.FULL,
-    quality: 60,
+    type: StickerTypes.DEFAULT,
+    quality: 90,
     maxDuration: duracaoSegundos,
     maxSize: 1_000_000
   }).toMessage();
@@ -290,7 +292,7 @@ export async function criarFigurinhaComSom(socket, msg, contexto) {
     await responder(
       socket,
       msg,
-      'Envie um vídeo com áudio usando !som na legenda ou responda ao vídeo com !som.'
+      'Envie um vídeo com áudio usando !som ou !f na legenda ou responda ao vídeo com um desses comandos.'
     );
     return;
   }
