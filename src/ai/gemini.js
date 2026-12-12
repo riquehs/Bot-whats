@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import {
   GEMINI_API_KEY,
+  GEMINI_MODEL,
   GEMINI_TRANSCRIPTION_MODEL
 } from '../config.js';
 import { erroApiTemporario } from './retry.js';
@@ -9,7 +10,7 @@ const gemini = GEMINI_API_KEY
   ? new GoogleGenAI({ apiKey: GEMINI_API_KEY })
   : null;
 
-export async function consultarGemini(pergunta, instrucaoSistema) {
+export async function consultarGemini(pergunta, instrucaoSistema, historico = []) {
   if (!gemini) {
     throw new Error('GEMINI_API_KEY não está configurada no arquivo .env.');
   }
@@ -17,8 +18,14 @@ export async function consultarGemini(pergunta, instrucaoSistema) {
   for (let tentativa = 1; tentativa <= 3; tentativa += 1) {
     try {
       const resposta = await gemini.models.generateContent({
-        model: 'gemini-3.8-flash',
-        contents: pergunta,
+        model: GEMINI_MODEL,
+        contents: [
+          ...historico.map(({ role, content }) => ({
+            role: role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: content }]
+          })),
+          { role: 'user', parts: [{ text: pergunta }] }
+        ],
         config: { systemInstruction: instrucaoSistema }
       });
 
@@ -94,13 +101,10 @@ export async function transcreverAudio(audio, mimetype) {
     try {
       const resposta = await gemini.interactions.create({
         model: GEMINI_TRANSCRIPTION_MODEL,
-        input: entrada
+        input: entrada,
+        store: false
       });
-      const texto = resposta.outputs
-        ?.filter((parte) => parte.type === 'text' && typeof parte.text === 'string')
-        .map((parte) => parte.text)
-        .join('\n')
-        .trim();
+      const texto = resposta.output_text?.trim();
       if (!texto) {
         throw new Error('Gemini não retornou uma transcrição.');
       }

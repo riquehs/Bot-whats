@@ -24,7 +24,7 @@ function extrairTextoOpenRouter(conteudo) {
   return '';
 }
 
-export async function consultarOpenRouter(pergunta, instrucaoSistema) {
+export async function consultarOpenRouter(pergunta, instrucaoSistema, historico = []) {
   if (!OPENROUTER_API_KEY) {
     throw new Error('OPENROUTER_API_KEY não está configurada no arquivo .env.');
   }
@@ -43,6 +43,7 @@ export async function consultarOpenRouter(pergunta, instrucaoSistema) {
           model: OPENROUTER_MODEL,
           messages: [
             { role: 'system', content: instrucaoSistema },
+            ...historico,
             { role: 'user', content: pergunta }
           ]
         })
@@ -67,6 +68,10 @@ export async function consultarOpenRouter(pergunta, instrucaoSistema) {
           `OpenRouter não retornou texto (finish_reason: ${finalizacao}; modelo: ${dados?.model ?? OPENROUTER_MODEL}).`
         );
       }
+      console.log('OpenRouter respondeu.', {
+        modelo: dados?.model ?? OPENROUTER_MODEL,
+        mensagensDeContexto: historico.length
+      });
       return texto;
     } catch (erro) {
       if (!erroApiTemporario(erro)) throw erro;

@@ -7,10 +7,10 @@ import { consultarOpenRouter } from './openrouter.js';
 
 export { transcreverAudio };
 
-export async function consultarIA(pergunta, instrucaoSistema) {
+export async function consultarIA(pergunta, instrucaoSistema, historico = []) {
   const instrucaoCompleta = `${instrucaoSistema}\n\n${INSTRUCAO_IDENTIDADE}`;
   if (OPENROUTER_API_KEY) {
-    return consultarOpenRouter(pergunta, instrucaoCompleta);
+    return consultarOpenRouter(pergunta, instrucaoCompleta, historico);
   }
-  return consultarGemini(pergunta, instrucaoCompleta);
+  return consultarGemini(pergunta, instrucaoCompleta, historico);
 }

@@ -27,8 +27,10 @@ export const INSTRUCAO_IDENTIDADE = 'Seu desenvolvedor é Henrique. Só diga que
 
 export const PORTA = Number(process.env.PORT) || 8000;
 export const GEMINI_API_KEY = process.env.GEMINI_API_KEY?.trim();
+export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim()
+  || 'gemini-4-hydrogen';
 export const GEMINI_TRANSCRIPTION_MODEL = process.env.GEMINI_TRANSCRIPTION_MODEL?.trim()
   || 'gemini-4-hydrogen';
 export const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY?.trim();
 export const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL?.trim()
-  || 'google/gemma-4-26b-a4b-it:free';
+  || 'openrouter/free';
